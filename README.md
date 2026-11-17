@@ -105,3 +105,7 @@ www/
 Inflation and fiscal-balance tooltips in the app show the source of each value.
 The supplements are applied by `scripts/supplementary_sources.R` when the
 snapshot is built; see `data/README.md` for details.
+
+## License
+
+GPL-3.0. See [`LICENSE`](LICENSE).
