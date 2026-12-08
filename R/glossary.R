@@ -240,6 +240,34 @@ GLOSSARY_TERMS <- list(
   ),
 
   list(
+    term       = "PBI por habitante",
+    category   = "Producción",
+    definition = paste0(
+      "Indicador de la app: PBI dividido por la población, también llamado PBI per cápita. ",
+      "El PBI total mide el tamaño de una economía; el PBI por habitante permite comparar ",
+      "economías de distinto tamaño y se usa como aproximación al nivel de vida, aunque no dice ",
+      "cómo se reparte el ingreso. En dólares corrientes depende del tipo de cambio de cada año; ",
+      "para comparar países conviene usarlo a paridad de poder adquisitivo (PPA)."
+    ),
+    example    = "China tiene uno de los PBI más grandes del mundo, pero su PBI por habitante es menor que el de muchos países con un PBI total mucho más chico.",
+    related    = "PBI (Producto Bruto Interno), Paridad de poder adquisitivo (PPA), Crecimiento del PBI"
+  ),
+
+  list(
+    term       = "Paridad de poder adquisitivo (PPA)",
+    category   = "Producción",
+    definition = paste0(
+      "Forma de convertir el PBI de cada país a una moneda común teniendo en cuenta que los ",
+      "precios son distintos en cada país: con un dólar se compran más cosas en unos países ",
+      "que en otros. El PBI por habitante en PPA mide cuántos bienes y servicios se producen ",
+      "por persona a precios comparables. La app lo muestra a precios de 2021, así que tampoco ",
+      "lo afecta la inflación."
+    ),
+    example    = "Si un corte de pelo cuesta el equivalente a 5 dólares en un país y a 30 en otro, convertir al tipo de cambio subestima lo que produce el primero; la PPA corrige esa diferencia.",
+    related    = "PBI por habitante, PBI real, Nivel general de precios"
+  ),
+
+  list(
     term       = "Pleno empleo",
     category   = "Empleo",
     definition = paste0(
@@ -554,7 +582,7 @@ GLOSSARY_ORDER <- c(
   "Disyuntiva (trade-off)", "Ciclo económico",
   # Crecimiento económico
   "Crecimiento económico", "PBI (Producto Bruto Interno)", "PBI nominal", "PBI real",
-  "Crecimiento del PBI", "Recesión",
+  "Crecimiento del PBI", "Recesión", "PBI por habitante", "Paridad de poder adquisitivo (PPA)",
   # Pleno empleo
   "Pleno empleo", "Empleo", "Desempleo", "Población económicamente activa",
   "Tasa de desempleo", "Tasa de empleo",

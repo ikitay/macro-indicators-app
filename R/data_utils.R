@@ -18,6 +18,7 @@ VARS <- list(
     short           = "Crecimiento del PBI",
     color           = "#2563eb",
     unit            = "%",
+    kind            = "growth",
     zero_line       = TRUE,
     description     = paste0(
       "Variación porcentual anual del PBI a precios constantes (PBI real). ",
@@ -138,6 +139,85 @@ VARS <- list(
     description     = paste0(
       "Ingreso neto de inversión extranjera directa, en porcentaje del PBI: una de las ",
       "formas de financiar un déficit de cuenta corriente."
+    )
+  ),
+  # ── Size and standard of living: not objectives of the notes, but the levels
+  # every reading of an economy starts from. `kind = "level"` marks amounts in
+  # dollars (indexed, not differenced, since a base year; log axes);
+  # `kind = "growth"` a growth rate that chains into a level index.
+  gdp_usd = list(
+    objective       = "Tamaño de la economía",
+    group           = "size",
+    dimension       = "Producción",
+    source          = "wdi",
+    code            = "NY.GDP.MKTP.CD",
+    label           = "PBI en dólares (miles de millones de US$ corrientes)",
+    short           = "PBI en dólares",
+    color           = "#1e40af",
+    unit            = "miles de millones de US$",
+    kind            = "level",
+    scale           = 1e9,   # the source is in US$; the app holds miles de millones
+    zero_line       = FALSE,
+    description     = paste0(
+      "Valor de toda la producción del año, convertido a dólares al tipo de cambio de ",
+      "cada año. Mide el tamaño de la economía, no si crece: puede subir o bajar mucho ",
+      "solo porque cambia el tipo de cambio."
+    )
+  ),
+  gdp_pc_usd = list(
+    objective       = "Nivel de vida",
+    group           = "size",
+    dimension       = "Producción",
+    source          = "wdi",
+    code            = "NY.GDP.PCAP.CD",
+    label           = "PBI por habitante (US$ corrientes)",
+    short           = "PBI por habitante",
+    axis            = "PBI por hab.",
+    color           = "#0369a1",
+    unit            = "US$",
+    kind            = "level",
+    zero_line       = FALSE,
+    description     = paste0(
+      "PBI en dólares dividido por la población. Permite comparar economías de distinto ",
+      "tamaño, pero no tiene en cuenta que los precios son distintos en cada país."
+    )
+  ),
+  gdp_pc_ppp = list(
+    objective       = "Nivel de vida",
+    group           = "size",
+    dimension       = "Producción",
+    source          = "wdi",
+    code            = "NY.GDP.PCAP.PP.KD",
+    label           = "PBI por habitante en PPA (US$ internacionales de 2021)",
+    short           = "PBI por habitante (PPA)",
+    axis            = "PBI por hab. (PPA)",
+    color           = "#0f766e",
+    unit            = "US$ PPA de 2021",
+    kind            = "level",
+    zero_line       = FALSE,
+    description     = paste0(
+      "PBI por habitante a paridad de poder adquisitivo (PPA): corrige las diferencias de ",
+      "precios entre países y, por estar a precios constantes, también la inflación. Es la ",
+      "medida habitual para comparar el nivel de vida entre países y a lo largo del tiempo."
+    )
+  ),
+  gdp_pc_growth = list(
+    objective       = "Nivel de vida",
+    group           = "size",
+    dimension       = "Producción",
+    source          = "wdi",
+    code            = "NY.GDP.PCAP.KD.ZG",
+    label           = "Crecimiento del PBI real por habitante (%)",
+    short           = "Crecimiento del PBI por habitante",
+    axis            = "Crec. PBI por hab.",
+    color           = "#0284c7",
+    unit            = "%",
+    kind            = "growth",
+    zero_line       = TRUE,
+    description     = paste0(
+      "Variación porcentual anual del PBI real por habitante. Es aproximadamente el ",
+      "crecimiento del PBI real menos el crecimiento de la población: si la economía crece ",
+      "un 2% y la población también, la producción por habitante no aumenta."
     )
   ),
   employment = list(
@@ -288,8 +368,19 @@ clean_wdi_dataframe <- function(df_raw, start_year = YEAR_MIN, end_year = YEAR_M
     mutate(across(any_of(c(CORE_VARS, names(EXTRA_SERIES))), as.numeric),
            across(any_of("population"), as.numeric)) %>%
     filter(nchar(iso2c) == 2) %>%
+    scale_vars() %>%
     translate_country_fields() %>%
     arrange(country, year)
+}
+
+# Amounts the app shows in larger units than the source: divide by `scale`
+# (the GDP in dollars, from US$ to miles de millones de US$)
+scale_vars <- function(df) {
+  for (v in names(VARS)) {
+    s <- VARS[[v]]$scale
+    if (!is.null(s) && v %in% names(df)) df[[v]] <- df[[v]] / s
+  }
+  df
 }
 
 load_bundled_snapshot <- function(start_year = YEAR_MIN, end_year = YEAR_MAX) {
@@ -462,9 +553,22 @@ score_central_objectives <- function(df) {
 # =============================================================================
 var_label <- function(v)  if (v %in% names(VARS)) VARS[[v]]$label  else v
 var_short  <- function(v)  if (v %in% names(VARS)) VARS[[v]]$short  else v
+# Short enough for the title of a small panel's axis
+var_axis   <- function(v)  if (!is.null(VARS[[v]]$axis)) VARS[[v]]$axis else var_short(v)
+# Title of a value axis: the label, or the short name and unit on a log axis
+axis_title <- function(v, log_axis) {
+  if (log_axis) paste0(var_short(v), " (", var_unit(v), ", escala logarítmica)") else var_label(v)
+}
 var_color  <- function(v)  if (v %in% names(VARS)) VARS[[v]]$color  else "#666"
 var_unit   <- function(v)  if (v %in% names(VARS)) VARS[[v]]$unit   else ""
 var_objective <- function(v) if (v %in% names(VARS)) VARS[[v]]$objective else v
+# "growth" (a growth rate), "level" (an amount in dollars) or "rate" (any other
+# rate or ratio)
+var_kind <- function(v) {
+  k <- if (v %in% names(VARS)) VARS[[v]]$kind
+  if (is.null(k)) "rate" else k
+}
+is_level_var <- function(v) var_kind(v) == "level"
 # "Economic growth: GDP Growth (%)"
 var_objective_label <- function(v) paste0(var_objective(v), ": ", var_label(v))
 
@@ -501,6 +605,35 @@ num_es <- function(x, digits = 1) {
   ifelse(is.na(x), "s/d",
          formatC(round(x, digits), format = "f", digits = digits,
                  decimal.mark = ",", big.mark = "."))
+}
+
+# A value with its unit, for hover texts and cards:
+#   "2,35 %", "US$ 13.731", "US$ 646 mil millones", "US$ 1,2 billones"
+# `digits` applies to rates; dollar amounts are rounded to whole numbers
+fmt_value <- function(x, v, digits = 2) {
+  out <- if (v == "gdp_usd") {
+    # x is in miles de millones (see scale_vars)
+    ifelse(x >= 1000, paste0("US$ ", num_es(x / 1000, 1), " billones"),
+           paste0("US$ ", num_es(x, 0), " mil millones"))
+  } else if (is_level_var(v)) {
+    paste0("US$ ", num_es(x, 0), if (v == "gdp_pc_ppp") " (PPA)")
+  } else {
+    paste0(num_es(x, digits), " ", var_unit(v))
+  }
+  ifelse(is.na(x), "s/d", out)
+}
+
+# Ticks for a log axis at 1, 2 and 5 times each power of ten, labelled as
+# written in Argentina ("10.000", not "10k"); merge into a plotly axis list
+log_axis_ticks <- function(values) {
+  v <- values[!is.na(values) & values > 0]
+  if (length(v) == 0) return(list())
+  powers <- 10^(floor(log10(min(v))):ceiling(log10(max(v))))
+  cand <- sort(c(powers, 2 * powers, 5 * powers))
+  cand <- cand[cand >= min(v) / 2 & cand <= max(v) * 2]
+  if (length(cand) > 10) cand <- cand[cand %in% powers]   # very wide ranges: powers of ten
+  list(tickmode = "array", tickvals = cand,
+       ticktext = num_es(cand, if (min(cand) < 1) 1 else 0))
 }
 
 # Indicators grouped by the kind of objective they observe, labelled

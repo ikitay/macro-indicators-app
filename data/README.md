@@ -26,9 +26,27 @@ source("scripts/prepare_wdi_snapshot.R")
 
 The script downloads the official WDI CSV zip (~280 MB) from the World Bank, extracts the app's indicators for 1990–2023, fills gaps from the sources below, and writes `data/wdi_snapshot.csv`. Later runs reuse the extracted CSVs in `wdi_download_tmp/`; set `WDI_FORCE_DOWNLOAD=1` to download again.
 
+### Size and standard of living
+
+Four World Bank series give the levels behind the growth rates. They appear in
+the indicator menus under "Tamaño y nivel de vida", not as objectives. The app
+shows `gdp_usd` in miles de millones de US$ (`scale` in `VARS`); the snapshot
+keeps it in US$.
+
+| Column | Source | Code |
+|---|---|---|
+| `gdp_usd` | World Bank, GDP (current US$) | `NY.GDP.MKTP.CD` |
+| `gdp_pc_usd` | World Bank, GDP per capita (current US$) | `NY.GDP.PCAP.CD` |
+| `gdp_pc_ppp` | World Bank, GDP per capita, PPP (constant 2021 international $) | `NY.GDP.PCAP.PP.KD` |
+| `gdp_pc_growth` | World Bank, GDP per capita growth (annual %) | `NY.GDP.PCAP.KD.ZG` |
+
+They were added to the snapshot on 2026-12-08 from the World Bank API, without
+rebuilding it, so the other columns kept their values. The next full rebuild
+takes them from the bulk file like the rest.
+
 ### Extra series
 
-Besides the five indicators the tabs show, the snapshot includes series the course
+Besides the indicators the tabs show, the snapshot includes series the course
 notes rely on, listed in `EXTRA_SERIES` in `R/data_utils.R`. The tabs do not use
 them yet. If the World Bank drops one, the build warns and leaves it out instead
 of stopping.

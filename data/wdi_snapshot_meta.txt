@@ -14,3 +14,8 @@ Extra series: fdi_inflows (BX.KLT.DINV.WD.GD.ZS): 6313 country-years
 Extra series: cpi_index (FP.CPI.TOTL): 5879 country-years
 Extra series: gdp_nominal_lcu (NY.GDP.MKTP.CN): 6976 country-years
 Extra series: gdp_real_lcu (NY.GDP.MKTP.KN): 6900 country-years
+Added 2026-12-08 from the World Bank API (WDI, updated 2026-11-11), other columns unchanged:
+Series: gdp_usd (NY.GDP.MKTP.CD): 6956 country-years
+Series: gdp_pc_usd (NY.GDP.PCAP.CD): 6956 country-years
+Series: gdp_pc_ppp (NY.GDP.PCAP.PP.KD): 6563 country-years
+Series: gdp_pc_growth (NY.GDP.PCAP.KD.ZG): 6862 country-years

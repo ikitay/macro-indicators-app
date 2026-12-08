@@ -124,6 +124,9 @@ historical_events_server <- function(id, data) {
       ctry_list <- unique(df$iso2c)
       col_map   <- setNames(palette[seq_along(ctry_list)], ctry_list)
 
+      # Dollar amounts of countries of very different size: log axis
+      log_axis <- is_level_var(input$variable) && use_log_axis(df$val)
+
       p <- plot_ly()
       for (ctry in ctry_list) {
         df_c  <- df %>% filter(iso2c == ctry)
@@ -135,7 +138,7 @@ historical_events_server <- function(id, data) {
           line=list(color=col_c, width=2.5),
           marker=list(color=col_c, size=5),
           text=paste0("<b>",cname,"</b><br>Año: ",df_c$year,"<br>",
-                      num_es(df_c$val,2)," ",var_unit(input$variable),
+                      fmt_value(df_c$val,input$variable),
                       source_hover(df_c$src)),
           hoverinfo="text"
         )
@@ -196,10 +199,12 @@ historical_events_server <- function(id, data) {
       p %>%
         layout(
           xaxis = list(title="Año", tickfont=list(size=11), gridcolor="#f1f5f9"),
-          yaxis = list(title=var_label(input$variable), tickfont=list(size=11),
-                       gridcolor="#f1f5f9", zerolinecolor="#94a3b8"),
+          yaxis = c(list(title=axis_title(input$variable, log_axis),
+                         type=if (log_axis) "log" else "linear", tickfont=list(size=11),
+                         gridcolor="#f1f5f9", zerolinecolor="#94a3b8"),
+                    if (log_axis) log_axis_ticks(df$val)),
           legend = list(orientation="h", x=0, y=-0.18, font=list(size=11)),
-          hovermode = "x unified",
+          hovermode = "x unified", separators = ",.",
           shapes = shapes,
           annotations = annotations_list,
           margin = list(l=70,r=30,t=20,b=80),

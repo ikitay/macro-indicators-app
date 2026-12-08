@@ -2,7 +2,8 @@ test_that("rows hold each objective's value, the previous year and five years ea
   r <- diagnosis_rows(macro_df, "AR", 2017)
   expect_equal(r$var, unlist(DIAGNOSIS_OBJECTIVES, use.names = FALSE))
   expect_equal(unique(r$objective_id), c("growth", "employment", "prices", "fiscal", "external"))
-  expect_setequal(r$var, CORE_VARS)  # every indicator appears under its objective
+  # every objective's indicator appears; size and standard of living are not objectives
+  expect_setequal(r$var, setdiff(CORE_VARS, group_vars("size")))
   expect_equal(r$group, unname(sapply(r$var, function(v) VARS[[v]]$group)))
   expect_equal(r$value[r$var == "inflation"], snap("Argentina", 2017, "inflation"))
   expect_equal(r$previous[r$var == "inflation"], snap("Argentina", 2016, "inflation"))

@@ -82,9 +82,9 @@ compare_countries_ui <- function(id) {
         ),
         tags$small(
           style = "color:#64748b; font-size:0.78rem;",
-          "El crecimiento del PBI se convierte en un índice del PBI real (año base = 100). ",
-          "Los demás indicadores ya son tasas o proporciones, así que se muestra su cambio ",
-          "en puntos porcentuales."
+          "El crecimiento del PBI se convierte en un índice del PBI real (año base = 100), y ",
+          "los montos en dólares, en un índice de ese monto. Los demás indicadores ya son ",
+          "tasas o proporciones, así que se muestra su cambio en puntos porcentuales."
         )
       ),
 
@@ -173,8 +173,7 @@ compare_countries_server <- function(id, data) {
         req(input$base_year)
         df <- df %>%
           group_by(iso2c) %>%
-          mutate(val = change_since_base(val, year, input$base_year,
-                                         input$variable == "gdp_growth")) %>%
+          mutate(val = change_for_var(val, year, input$base_year, input$variable)) %>%
           ungroup() %>%
           as.data.frame()
       }
@@ -187,9 +186,18 @@ compare_countries_server <- function(id, data) {
       tags$div(
         class = "info-box mt-2",
         tags$span("📌 "),
-        if (input$variable == "gdp_growth") {
+        if (is_level_var(input$variable)) {
           tagList(
-            tags$b("Índice del PBI real: "),
+            tags$b("Índice (año base = 100): "),
+            var_short(input$variable), " es un monto en dólares, así que se divide por su ",
+            "valor del año base: 120 significa un 20% más que en el año base. Como son ",
+            "dólares, el monto cambia también con el tipo de cambio y con los precios, no ",
+            "solo con la producción."
+          )
+        } else if (var_kind(input$variable) == "growth") {
+          tagList(
+            tags$b(if (input$variable == "gdp_pc_growth") "Índice del PBI real por habitante: "
+                   else "Índice del PBI real: "),
             "las tasas de crecimiento se encadenan para obtener el nivel del PBI real, igual a ",
             "100 en el año base. Un valor de 110 significa que la economía produce un 10% más ",
             "que en el año base. El crecimiento es la variación del PBI real: si un país pasa ",
@@ -247,12 +255,12 @@ compare_countries_server <- function(id, data) {
           df_c$val
         }
 
-        unit_lbl <- if (input$display_mode == "raw") {
-          paste0(" ", var_unit(var_sel))
-        } else if (var_sel == "gdp_growth") {
-          " (índice)"
+        value_txt <- if (input$display_mode == "raw") {
+          fmt_value(df_c$val, var_sel)
+        } else if (var_kind(var_sel) != "rate") {
+          paste0(num_es(df_c$val, 2), " (índice)")
         } else {
-          " p.p."
+          paste0(num_es(df_c$val, 2), " p.p.")
         }
 
         p <- p %>% add_trace(
@@ -267,7 +275,7 @@ compare_countries_server <- function(id, data) {
           text       = paste0(
             "<b>", cname, "</b><br>",
             "Año: ", df_c$year, "<br>",
-            num_es(df_c$val, 2), unit_lbl,
+            value_txt,
             source_hover(df_c$src)
           ),
           hoverinfo  = "text"
@@ -305,7 +313,7 @@ compare_countries_server <- function(id, data) {
 
       # Zero line
       zero_line_shapes <- if (input$display_mode == "raw" && VARS[[var_sel]]$zero_line ||
-                              input$display_mode == "indexed" && var_sel != "gdp_growth") {
+                              input$display_mode == "indexed" && var_kind(var_sel) == "rate") {
         list(list(
           type = "line",
           x0 = min(df$year), x1 = max(df$year),
@@ -314,6 +322,9 @@ compare_countries_server <- function(id, data) {
         ))
       } else list()
 
+      # Dollar amounts of countries of very different size: log axis
+      log_axis <- input$display_mode == "raw" && is_level_var(var_sel) && use_log_axis(df$val)
+
       p %>%
         layout(
           xaxis = list(
@@ -321,19 +332,22 @@ compare_countries_server <- function(id, data) {
             tickfont = list(size = 11),
             gridcolor = "#f1f5f9"
           ),
-          yaxis = list(
-            title    = if (input$display_mode == "raw") var_label(var_sel)
+          yaxis = c(list(
+            title    = if (input$display_mode == "raw") axis_title(var_sel, log_axis)
                        else change_label(var_sel, input$base_year),
+            tickformat = if (input$display_mode == "raw" && is_level_var(var_sel) && !log_axis) ",d",
+            type     = if (log_axis) "log" else "linear",
             tickfont = list(size = 11),
             gridcolor = "#f1f5f9",
             zerolinecolor = "#94a3b8"
-          ),
+          ), if (log_axis) log_axis_ticks(df$val)),
           legend = list(
             orientation = "h",
             x = 0, y = -0.15,
             font = list(size = 11)
           ),
           hovermode    = "x unified",
+          separators   = ",.",
           shapes       = c(shapes, zero_line_shapes),
           annotations  = annotations,
           margin       = list(l = 70, r = 30, t = 20, b = 80),
@@ -356,7 +370,9 @@ compare_countries_server <- function(id, data) {
         select(Año = year, country, val) %>%
         pivot_wider(names_from = country, values_from = val) %>%
         arrange(Año) %>%
-        mutate(Año = as.character(Año), across(-Año, ~ num_es(.x, 2)))
+        mutate(Año = as.character(Año),
+               across(-Año, ~ num_es(.x, if (input$display_mode == "raw" &&
+                                              is_level_var(input$variable)) 0 else 2)))
     }, striped = TRUE, hover = TRUE, bordered = TRUE, align = "r")
   })
 }
@@ -385,9 +401,20 @@ change_since_base <- function(val, year, base_year, chain_growth) {
   out
 }
 
+# Change since base year for indicator v: growth rates chain into an index,
+# dollar amounts become an index of themselves, the rest percentage points
+change_for_var <- function(val, year, base_year, v) {
+  if (is_level_var(v)) return(level_index(val, year, base_year))
+  change_since_base(val, year, base_year, chain_growth = var_kind(v) == "growth")
+}
+
 change_label <- function(v, base_year) {
   if (v == "gdp_growth") {
     paste0("Índice del PBI real (", base_year, " = 100)")
+  } else if (v == "gdp_pc_growth") {
+    paste0("Índice del PBI real por habitante (", base_year, " = 100)")
+  } else if (is_level_var(v)) {
+    paste0(var_short(v), ": índice (", base_year, " = 100)")
   } else {
     paste0(var_short(v), ": cambio desde ", base_year, " (puntos porcentuales)")
   }

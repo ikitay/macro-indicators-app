@@ -44,7 +44,7 @@ global_explorer_ui <- function(id) {
           "o tocá el botón de reproducción para verlos cambiar en el tiempo."
         )
       ),
-      selectInput(ns("x_var"), "↔ Eje X",    choices = core_var_choices(), selected = "gdp_growth"),
+      selectInput(ns("x_var"), "↔ Eje X",    choices = core_var_choices(), selected = "gdp_pc_ppp"),
       selectInput(ns("y_var"), "↕ Eje Y",    choices = core_var_choices(), selected = "inflation"),
       selectInput(ns("size_var"), "⬤ Tamaño de las burbujas",
         choices  = c(list("Otros" = c("Todas iguales" = "equal", "Población" = "population")),
@@ -82,6 +82,7 @@ global_explorer_ui <- function(id) {
       card_footer(
         tags$div(class = "info-box",
           tags$span("🔍 "), tags$b("Preguntas: "),
+          "¿Los países con más ingreso por habitante tienen menos inflación o menos desempleo? ",
           "¿Los países con más inflación crecen menos? ¿Un crecimiento alto viene siempre ",
           "con una tasa de empleo alta? ¿Los países con déficit fiscal tienen también déficit ",
           "comercial? Los casos que se apartan del patrón suelen contar la historia más interesante."
@@ -113,7 +114,10 @@ global_explorer_server <- function(id, data) {
       # Outlier filter: keep the countries aside, to say which ones are not drawn
       excluded <- df[0, c("country", "x_val", "y_val")]
       if (identical(scale_mode(), "trim")) {
-        far <- extreme_flags(df$x_val) | extreme_flags(df$y_val)
+        # Dollar amounts are judged on their log axis, where rich and poor countries
+        # are both part of the bulk
+        flags <- function(x, v) extreme_flags(if (is_level_var(v)) log10(pmax(x, 1e-9)) else x)
+        far <- flags(df$x_val, input$x_var) | flags(df$y_val, input$y_var)
         excluded <- df[far, c("country", "x_val", "y_val")]
         df <- df[!far, , drop = FALSE]
         if (nrow(df) == 0) return(df)
@@ -137,19 +141,16 @@ global_explorer_server <- function(id, data) {
       s_max <- max(df$size_val, na.rm = TRUE)
       df$size_val <- if (s_max > s_min) 6 + 54 * (df$size_val - s_min) / (s_max - s_min) else 20
 
-      # Plotted positions (the hover text keeps the original values)
-      if (identical(scale_mode(), "symlog")) {
-        df$x_plot <- symlog(df$x_val)
-        df$y_plot <- symlog(df$y_val)
-      } else {
-        df$x_plot <- df$x_val
-        df$y_plot <- df$y_val
-      }
+      # Plotted positions (the hover text keeps the original values). Dollar
+      # amounts are always drawn on a log axis, so the symmetric log leaves them be
+      sym <- identical(scale_mode(), "symlog")
+      df$x_plot <- if (sym && !is_level_var(input$x_var)) symlog(df$x_val) else df$x_val
+      df$y_plot <- if (sym && !is_level_var(input$y_var)) symlog(df$y_val) else df$y_val
 
       df$hover_text <- paste0(
         "<b>", df$country, "</b> (", df$year, ")<br>",
-        var_label(input$x_var), ": <b>", num_es(df$x_val, 2), " ", var_unit(input$x_var), "</b><br>",
-        var_label(input$y_var), ": <b>", num_es(df$y_val, 2), " ", var_unit(input$y_var), "</b><br>",
+        var_label(input$x_var), ": <b>", fmt_value(df$x_val, input$x_var), "</b><br>",
+        var_label(input$y_var), ": <b>", fmt_value(df$y_val, input$y_var), "</b><br>",
         "Región: ", df$region
       )
       attr(df, "excluded") <- excluded
@@ -221,14 +222,19 @@ global_explorer_server <- function(id, data) {
         shapes <- c(shapes, list(list(type="line", x0=0,x1=1,y0=0,y1=0,
           xref="paper",yref="y", line=list(color="#94a3b8",dash="dot",width=1))))
 
-      axis_ticks <- function(values) {
+      # Axis settings for variable v: dollar amounts on a log axis; the rest on
+      # the symmetric log scale when chosen, else linear
+      axis_for <- function(v, values) {
+        if (is_level_var(v))
+          return(c(list(title = paste0(var_label(v), " (escala logarítmica)"), type = "log"),
+                   log_axis_ticks(values)))
         if (identical(scale_mode(), "symlog")) {
           tk <- symlog_ticks(values)
-          list(tickmode = "array", tickvals = tk$vals, ticktext = tk$text)
-        } else list()
+          return(list(title = paste0(var_label(v), " (escala logarítmica simétrica)"),
+                      tickmode = "array", tickvals = tk$vals, ticktext = tk$text))
+        }
+        list(title = var_label(v))
       }
-
-      axis_suffix <- if (identical(scale_mode(), "symlog")) " (escala logarítmica simétrica)" else ""
 
       size_note <- switch(input$size_var,
         "equal"      = "Burbujas del mismo tamaño",
@@ -237,15 +243,14 @@ global_explorer_server <- function(id, data) {
 
       p %>%
         layout(
-          xaxis  = c(list(title=paste0(var_label(input$x_var), axis_suffix), tickfont=list(size=11), gridcolor="#f1f5f9"),
-                     axis_ticks(df$x_val)),
-          yaxis  = c(list(title=paste0(var_label(input$y_var), axis_suffix), tickfont=list(size=11), gridcolor="#f1f5f9"),
-                     axis_ticks(df$y_val)),
+          xaxis  = c(axis_for(input$x_var, df$x_val), list(tickfont=list(size=11), gridcolor="#f1f5f9")),
+          yaxis  = c(axis_for(input$y_var, df$y_val), list(tickfont=list(size=11), gridcolor="#f1f5f9")),
           legend = list(orientation="v", x=1.01, y=0.99,
                         font=list(size=10), title=list(text="<b>Región</b>")),
           annotations = list(list(x=0.01,y=0.01,xref="paper",yref="paper",
             text=size_note, showarrow=FALSE, font=list(size=9,color="#94a3b8"), xanchor="left")),
           shapes = shapes,
+          separators = ",.",
           margin = list(l=70,r=165,t=20,b=70),
           paper_bgcolor="#ffffff", plot_bgcolor="#ffffff"
         ) %>%

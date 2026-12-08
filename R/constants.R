@@ -7,12 +7,14 @@
 # in VARS (R/data_utils.R)
 CORE_VARS <- c("gdp_growth", "unemployment", "inflation",
                "fiscal_balance", "public_debt", "trade_balance", "current_account",
-               "fdi_inflows", "employment")
+               "fdi_inflows", "gdp_usd", "gdp_pc_usd", "gdp_pc_ppp", "gdp_pc_growth",
+               "employment")
 
 # The two kinds of macroeconomic objectives, each with the question it answers
 OBJECTIVE_GROUPS <- c(
   central        = "Objetivos centrales: ¿qué está ocurriendo?",
   sustainability = "Objetivos de sostenibilidad: ¿puede sostenerse?",
+  size           = "Tamaño y nivel de vida: ¿cuánto produce, y cuánto por habitante?",
   other          = "Otros indicadores"
 )
 

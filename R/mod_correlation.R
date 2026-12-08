@@ -187,8 +187,8 @@ correlation_server <- function(id, data) {
           marker=list(color=col_c, size=9, opacity=0.78,
                       line=list(width=1, color="white")),
           text=paste0("<b>",cname,"</b> — ",df_c$year,"<br>",
-                      var_label(input$x_var),": ",num_es(df_c$x_val,2)," ",var_unit(input$x_var),"<br>",
-                      var_label(input$y_var),": ",num_es(df_c$y_val,2)," ",var_unit(input$y_var)),
+                      var_label(input$x_var),": ",fmt_value(df_c$x_val,input$x_var),"<br>",
+                      var_label(input$y_var),": ",fmt_value(df_c$y_val,input$y_var)),
           hoverinfo="text"
         )
 

@@ -63,6 +63,12 @@ explore_country_ui <- function(id) {
         selected = c("fiscal_balance", "public_debt", "trade_balance", "current_account")
       ),
       checkboxGroupInput(
+        ns("show_size"),
+        label    = tags$span(OBJECTIVE_GROUPS[["size"]], info_icon("PBI por habitante")),
+        choices  = setNames(group_vars("size"), sapply(group_vars("size"), var_objective_label)),
+        selected = character(0)
+      ),
+      checkboxGroupInput(
         ns("show_other"),
         label    = OBJECTIVE_GROUPS[["other"]],
         choices  = setNames(group_vars("other"), sapply(group_vars("other"), var_objective_label)),
@@ -81,6 +87,9 @@ explore_country_ui <- function(id) {
       tags$p(tags$b("Resumen del período"), style = "font-size:0.85rem; margin-bottom:4px;"),
       uiOutput(ns("summary_cards"))
     ),
+
+    # ── Size and standard of living, in the last year of the period ──────────
+    uiOutput(ns("size_box")),
 
     # ── Main plot area ────────────────────────────────────────────────────────
     card(
@@ -172,7 +181,15 @@ explore_country_server <- function(id, data) {
 
     # Indicators ticked in either group, in CORE_VARS order
     shown_vars <- reactive({
-      intersect(CORE_VARS, c(input$show_central, input$show_sustainability, input$show_other))
+      intersect(CORE_VARS, c(input$show_central, input$show_sustainability,
+                             input$show_size, input$show_other))
+    })
+
+    # ── How big the economy is and how much it produces per person ─────────
+    output$size_box <- renderUI({
+      df <- country_data()
+      req(nrow(df) > 0)
+      size_summary_box(df)
     })
 
     # One panel per indicator, so the chart grows with the number shown
@@ -243,7 +260,7 @@ explore_country_server <- function(id, data) {
             text       = paste0(
               "<b>", var_label(v), "</b><br>",
               "Año: ", df$year, "<br>",
-              "Valor: ", num_es(vals, 2), " ", var_unit(v),
+              "Valor: ", fmt_value(vals, v),
               source_hover(var_source(df, v))
             ),
             hoverinfo  = "text",
@@ -275,13 +292,20 @@ explore_country_server <- function(id, data) {
           ))
         }
 
-        # Y-axis label with coloured title
+        # Y-axis label with coloured title; dollar amounts that span a wide
+        # range on a log axis
+        log_axis <- is_level_var(v) && use_log_axis(vals)
         p %>% layout(
           yaxis = list(
             title = list(
-              text = var_short(v),
+              text = paste0(var_axis(v), if (log_axis) "<br>(escala log.)"),
               font = list(size = 11, color = col)
             ),
+            type = if (log_axis) "log" else "linear",
+            tickformat = if (is_level_var(v) && !log_axis) ",d",
+            tickmode = if (log_axis) "array" else "auto",
+            tickvals = if (log_axis) log_axis_ticks(vals)$tickvals,
+            ticktext = if (log_axis) log_axis_ticks(vals)$ticktext,
             tickfont = list(size = 10),
             gridcolor = "#f1f5f9",
             zerolinecolor = "#94a3b8"
@@ -318,6 +342,7 @@ explore_country_server <- function(id, data) {
       fig %>%
         layout(
           hovermode = "x unified",
+          separators = ",.",   # decimal comma, thousands point, as in Argentina
           xaxis     = list(title = "Año"),
           margin    = list(l = 70, r = 30, t = 20, b = 50),
           paper_bgcolor = "#ffffff",
@@ -422,7 +447,41 @@ format_stat <- function(x, var_name = NULL) {
     if (x >= 1e6) return(paste0(num_es(x / 1e6), " millones"))
     return(num_es(x, 0))
   }
+  if (!is.null(var_name) && is_level_var(var_name)) return(fmt_value(x, var_name))
   paste0(num_es(x), "%")
+}
+
+# Cards with the size of the economy and its output per person in the last
+# year of the period that has data: the levels behind the growth rates
+size_summary_box <- function(df) {
+  has <- !is.na(df$gdp_usd) | !is.na(df$gdp_pc_ppp)
+  if (!any(has)) return(NULL)
+  row <- df[max(which(has)), ]
+  card_item <- function(v, value, note = NULL) {
+    tags$div(
+      style = paste0("flex:1 1 180px; background:#f8fafc; border-left:4px solid ",
+                     if (v %in% names(VARS)) var_color(v) else "#64748b",
+                     "; border-radius:0 6px 6px 0; padding:8px 12px;"),
+      tags$div(style = "font-size:0.75rem; color:#64748b; font-weight:600;",
+               if (v %in% names(VARS)) var_short(v) else "Población"),
+      tags$div(style = "font-size:1.15rem; font-weight:700; color:#1e3a5f;", value),
+      if (!is.null(note)) tags$div(style = "font-size:0.72rem; color:#64748b;", note)
+    )
+  }
+  tags$div(
+    class = "mb-3",
+    tags$div(style = "font-size:0.85rem; color:#334155; margin-bottom:6px;",
+             tags$b(paste0(row$country, " en ", row$year, ": tamaño y nivel de vida")),
+             info_icon("Paridad de poder adquisitivo (PPA)")),
+    tags$div(
+      style = "display:flex; flex-wrap:wrap; gap:8px;",
+      card_item("gdp_usd", fmt_value(row$gdp_usd, "gdp_usd"), "a dólares de ese año"),
+      card_item("gdp_pc_usd", fmt_value(row$gdp_pc_usd, "gdp_pc_usd"), "a dólares de ese año"),
+      card_item("gdp_pc_ppp", fmt_value(row$gdp_pc_ppp, "gdp_pc_ppp"),
+                "corrige las diferencias de precios entre países"),
+      card_item("population", format_stat(row$population, "population"), "habitantes")
+    )
+  )
 }
 
 # Grey bands behind every panel for the years in which real GDP fell

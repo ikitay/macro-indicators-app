@@ -170,7 +170,20 @@ about_modal <- function() {
         tags$tr(tags$td("Cuenta corriente (% del PBI)"),
                 tags$td("Banco Mundial ", tags$code("BN.CAB.XOKA.GD.ZS"))),
         tags$tr(tags$td("Inversión extranjera directa, ingreso neto (% del PBI)"),
-                tags$td("Banco Mundial ", tags$code("BX.KLT.DINV.WD.GD.ZS")))
+                tags$td("Banco Mundial ", tags$code("BX.KLT.DINV.WD.GD.ZS"))),
+        tags$tr(tags$td(colspan = 3, class = "table-light", tags$b(OBJECTIVE_GROUPS[["size"]]),
+                        tags$br(), tags$small(style = "color:#64748b;",
+                          "No son objetivos: son los niveles desde los que se lee una economía"))),
+        tags$tr(tags$td("Tamaño de la economía"),
+                tags$td("PBI en dólares (miles de millones de US$ corrientes)"),
+                tags$td("Banco Mundial ", tags$code("NY.GDP.MKTP.CD"))),
+        tags$tr(tags$td(rowspan = 3, "Nivel de vida"),
+                tags$td("PBI por habitante (US$ corrientes)"),
+                tags$td("Banco Mundial ", tags$code("NY.GDP.PCAP.CD"))),
+        tags$tr(tags$td("PBI por habitante en PPA (US$ internacionales de 2021)"),
+                tags$td("Banco Mundial ", tags$code("NY.GDP.PCAP.PP.KD"))),
+        tags$tr(tags$td("Crecimiento del PBI real por habitante (%)"),
+                tags$td("Banco Mundial ", tags$code("NY.GDP.PCAP.KD.ZG")))
       )
     ),
     tags$p(style="font-size:0.8rem; color:#64748b;",

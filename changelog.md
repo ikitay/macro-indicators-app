@@ -2,6 +2,31 @@
 
 Notable changes to *Exploring Macroeconomics Through Data*.
 
+## 2026-12-08 (size and standard of living)
+
+### Added
+- **Four indicators with the level of GDP**, under a new group "Tamaño y nivel
+  de vida" in every indicator menu: GDP in dollars (miles de millones de US$),
+  GDP per person in dollars, GDP per person at purchasing power parity
+  (2021 international dollars) and real GDP per person growth. Until now the
+  app showed only rates and percentages of GDP. They are not objectives, so
+  Diagnóstico and Perfil del país leave them out.
+- **Explorar un país** opens with four cards: GDP in dollars, GDP per person,
+  GDP per person at PPP and population, in the last year of the chosen period.
+- **Explorador global** opens with GDP per person at PPP on the X axis, on a
+  log scale, the usual reading of income against other indicators.
+- **Comparar países**, "Cambio desde el año base": dollar amounts become an
+  index (base year = 100) and per-person growth chains into an index of real
+  GDP per person.
+- Glossary: "PBI por habitante" and "Paridad de poder adquisitivo (PPA)". The
+  "Acerca de" table lists the new series.
+- `tests/testthat/test-size.R`.
+
+### Changed
+- Dollar amounts are written "US$ 649 mil millones", "US$ 14.262"; log axes
+  use round ticks written as in Argentina (1.000, 10.000), and charts use the
+  decimal comma.
+
 ## 2026-10-26 (assignment page)
 
 ### Added
