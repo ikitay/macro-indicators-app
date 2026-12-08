@@ -141,6 +141,57 @@ VARS <- list(
       "formas de financiar un déficit de cuenta corriente."
     )
   ),
+  # ── Composition of GDP: how output is used (GDP = C + I + G + X - M). Not
+  # objectives either; exports minus imports is the trade balance above.
+  investment = list(
+    objective       = "Composición del PBI",
+    group           = "composition",
+    dimension       = "Producción",
+    source          = "wdi",
+    code            = "NE.GDI.FTOT.ZS",
+    label           = "Inversión bruta interna fija (% del PBI)",
+    short           = "Inversión",
+    axis            = "Inversión",
+    color           = "#9333ea",
+    unit            = "% del PBI",
+    zero_line       = FALSE,
+    description     = paste0(
+      "Gasto en construcciones, maquinaria y equipos, en porcentaje del PBI (inversión ",
+      "bruta interna fija). Amplía la capacidad de producir: sostiene el crecimiento futuro."
+    )
+  ),
+  exports = list(
+    objective       = "Composición del PBI",
+    group           = "composition",
+    dimension       = "Sector externo",
+    source          = "wdi",
+    code            = "NE.EXP.GNFS.ZS",
+    label           = "Exportaciones de bienes y servicios (% del PBI)",
+    short           = "Exportaciones",
+    color           = "#059669",
+    unit            = "% del PBI",
+    zero_line       = FALSE,
+    description     = paste0(
+      "Ventas de bienes y servicios al resto del mundo, en porcentaje del PBI. Junto con ",
+      "las importaciones muestran cuán abierta al comercio es una economía."
+    )
+  ),
+  imports = list(
+    objective       = "Composición del PBI",
+    group           = "composition",
+    dimension       = "Sector externo",
+    source          = "wdi",
+    code            = "NE.IMP.GNFS.ZS",
+    label           = "Importaciones de bienes y servicios (% del PBI)",
+    short           = "Importaciones",
+    color           = "#e11d48",
+    unit            = "% del PBI",
+    zero_line       = FALSE,
+    description     = paste0(
+      "Compras de bienes y servicios al resto del mundo, en porcentaje del PBI. ",
+      "Exportaciones menos importaciones es el saldo comercial."
+    )
+  ),
   # ── Size and standard of living: not objectives of the notes, but the levels
   # every reading of an economy starts from. `kind = "level"` marks amounts in
   # dollars (indexed, not differenced, since a base year; log axes);

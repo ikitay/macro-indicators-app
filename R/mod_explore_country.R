@@ -48,32 +48,15 @@ explore_country_ui <- function(id) {
 
       hr(),
 
-      # ── Indicator toggles ────────────────────────────────────────────────
-      checkboxGroupInput(
-        ns("show_central"),
-        label    = tags$span(OBJECTIVE_GROUPS[["central"]], info_icon("Objetivo macroeconómico")),
-        choices  = setNames(group_vars("central"), sapply(group_vars("central"), var_objective_label)),
-        selected = group_vars("central")
-      ),
-      checkboxGroupInput(
-        ns("show_sustainability"),
-        label    = tags$span(OBJECTIVE_GROUPS[["sustainability"]], info_icon("Sostenibilidad")),
-        choices  = setNames(group_vars("sustainability"),
-                            sapply(group_vars("sustainability"), var_objective_label)),
-        selected = c("fiscal_balance", "public_debt", "trade_balance", "current_account")
-      ),
-      checkboxGroupInput(
-        ns("show_size"),
-        label    = tags$span(OBJECTIVE_GROUPS[["size"]], info_icon("PBI por habitante")),
-        choices  = setNames(group_vars("size"), sapply(group_vars("size"), var_objective_label)),
-        selected = character(0)
-      ),
-      checkboxGroupInput(
-        ns("show_other"),
-        label    = OBJECTIVE_GROUPS[["other"]],
-        choices  = setNames(group_vars("other"), sapply(group_vars("other"), var_objective_label)),
-        selected = character(0)
-      ),
+      # ── Indicator toggles: the objectives open, the rest folded ──────────
+      indicator_group(ns, "central", group_vars("central"), open = TRUE,
+                      term = "Objetivo macroeconómico"),
+      indicator_group(ns, "sustainability",
+                      c("fiscal_balance", "public_debt", "trade_balance", "current_account"),
+                      open = TRUE, term = "Sostenibilidad"),
+      indicator_group(ns, "composition", character(0), term = "Inversión"),
+      indicator_group(ns, "size", character(0), term = "PBI por habitante"),
+      indicator_group(ns, "other", character(0)),
 
       hr(),
 
@@ -105,6 +88,22 @@ explore_country_ui <- function(id) {
       card_body(
         padding = "0",
         uiOutput(ns("plot_container"))
+      )
+    ),
+
+    # ── Foreign trade: exports, imports and the balance between them ─────────
+    card(
+      full_screen = TRUE,
+      card_header(tags$span(style = "font-weight:700; color:#1e3a5f;",
+                            "Comercio exterior: exportaciones, importaciones y saldo")),
+      card_body(
+        plotlyOutput(ns("trade_plot"), height = "320px"),
+        tags$div(class = "info-box", style = "font-size:0.82rem;",
+          tags$b("Saldo comercial = exportaciones − importaciones. "),
+          "El área sombreada entre las dos líneas es el saldo: verde cuando se exporta más de ",
+          "lo que se importa (superávit), roja cuando se importa más (déficit). Un mismo saldo ",
+          "puede salir de mucho o de poco comercio: la altura de las líneas muestra cuán ",
+          "abierta al comercio exterior es la economía.")
       )
     ),
 
@@ -182,7 +181,22 @@ explore_country_server <- function(id, data) {
     # Indicators ticked in either group, in CORE_VARS order
     shown_vars <- reactive({
       intersect(CORE_VARS, c(input$show_central, input$show_sustainability,
-                             input$show_size, input$show_other))
+                             input$show_composition, input$show_size, input$show_other))
+    })
+
+    # "2 de 3" next to each group's name, so a folded group says what it holds
+    for (g in names(OBJECTIVE_GROUPS)) local({
+      g <- g
+      output[[paste0("n_", g)]] <- renderText(
+        paste0("(", length(input[[paste0("show_", g)]]), " de ", length(group_vars(g)), ")"))
+    })
+
+    # ── Foreign trade ──────────────────────────────────────────────────────
+    output$trade_plot <- renderPlotly({
+      df <- country_data()
+      validate(need(any(!is.na(df$exports) & !is.na(df$imports)),
+                    "No hay datos de exportaciones e importaciones para este período."))
+      trade_plot(df)
     })
 
     # ── How big the economy is and how much it produces per person ─────────
@@ -437,6 +451,88 @@ explore_country_server <- function(id, data) {
         "</b>, mientras el índice de precios se multiplicó por <b>", num_es(p / 100, 2), "</b>.")))
     })
   })
+}
+
+# A group of indicator checkboxes inside a <details> that folds, with how many
+# are ticked next to its name. Input id: show_<group>.
+indicator_group <- function(ns, g, selected, open = FALSE, term = NULL) {
+  tags$details(
+    class = "indicator-group", open = if (open) NA,
+    tags$summary(
+      tags$span(class = "indicator-group-title", OBJECTIVE_GROUPS[[g]]),
+      if (!is.null(term)) info_icon(term),
+      textOutput(ns(paste0("n_", g)), inline = TRUE) %>% tagAppendAttributes(class = "indicator-group-count")
+    ),
+    checkboxGroupInput(
+      ns(paste0("show_", g)), label = NULL,
+      choices  = setNames(group_vars(g), sapply(group_vars(g), var_objective_label)),
+      selected = selected
+    )
+  )
+}
+
+# Exports and imports as lines, the trade balance as the area between them:
+# green where exports are higher, red where imports are
+trade_plot <- function(df) {
+  d <- df[!is.na(df$exports) & !is.na(df$imports), ]
+  surplus <- d$exports >= d$imports
+  hover <- paste0(
+    "<b>", d$year, "</b><br>Exportaciones: ", num_es(d$exports), "% del PBI",
+    "<br>Importaciones: ", num_es(d$imports), "% del PBI",
+    "<br>Saldo: ", ifelse(surplus, "+", ""), num_es(d$exports - d$imports), "% del PBI",
+    source_hover(var_source(d, "exports")))
+  p <- plot_ly(d, x = ~year)
+  for (b in trade_bands(d$year, d$exports, d$imports)) {
+    p <- p %>% add_trace(
+      x = b$x, y = b$y, type = "scatter", mode = "none",
+      fill = "toself", hoverinfo = "none", showlegend = FALSE,
+      fillcolor = if (b$surplus) "rgba(22,163,74,0.18)" else "rgba(220,38,38,0.18)")
+  }
+  p %>%
+    add_trace(y = ~exports, type = "scatter", mode = "lines+markers", name = "Exportaciones",
+              line = list(color = var_color("exports"), width = 2.5),
+              marker = list(color = var_color("exports"), size = 5),
+              text = hover, hoverinfo = "text") %>%
+    add_trace(y = ~imports, type = "scatter", mode = "lines+markers", name = "Importaciones",
+              line = list(color = var_color("imports"), width = 2.5),
+              marker = list(color = var_color("imports"), size = 5),
+              text = hover, hoverinfo = "text") %>%
+    layout(
+      xaxis = list(title = "Año", gridcolor = "#f1f5f9"),
+      yaxis = list(title = "% del PBI", gridcolor = "#f1f5f9", rangemode = "tozero"),
+      legend = list(orientation = "h", x = 0, y = -0.25),
+      hovermode = "closest", separators = ",.",
+      margin = list(l = 60, r = 20, t = 10, b = 40),
+      paper_bgcolor = "#ffffff", plot_bgcolor = "#ffffff"
+    ) %>%
+    config(displaylogo = FALSE, locale = "es", modeBarButtons = list(list("toImage")))
+}
+
+# The area between the export and import lines, as polygons between
+# consecutive years; a segment where the lines cross is split at the crossing,
+# so each polygon has one sign (surplus = exports above imports)
+trade_bands <- function(year, exports, imports) {
+  bands <- list()
+  band <- function(x, y, surplus) list(x = x, y = y, surplus = surplus)
+  for (i in seq_len(length(year) - 1)) {
+    if (year[i + 1] != year[i] + 1) next
+    x1 <- year[i]; x2 <- year[i + 1]
+    d1 <- exports[i] - imports[i]; d2 <- exports[i + 1] - imports[i + 1]
+    if (d1 == 0 && d2 == 0) next
+    if (d1 * d2 >= 0) {
+      bands <- c(bands, list(band(c(x1, x2, x2, x1),
+                                  c(exports[i], exports[i + 1], imports[i + 1], imports[i]),
+                                  d1 + d2 > 0)))
+    } else {
+      t  <- d1 / (d1 - d2)
+      xc <- x1 + t
+      yc <- exports[i] + t * (exports[i + 1] - exports[i])
+      bands <- c(bands, list(
+        band(c(x1, xc, x1), c(exports[i], yc, imports[i]), d1 > 0),
+        band(c(xc, x2, x2), c(yc, exports[i + 1], imports[i + 1]), d2 > 0)))
+    }
+  }
+  bands
 }
 
 # Helper: format a statistic value for display

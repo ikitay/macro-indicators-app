@@ -26,15 +26,18 @@ test_that("Explore Country renders", {
     session$setInputs(country = "AR", year_range = c(1990, 2023),
                       show_central = group_vars("central"),
                       show_sustainability = group_vars("sustainability"),
+                      show_composition = group_vars("composition"),
                       show_size = group_vars("size"),
                       show_other = group_vars("other"),
                       show_trend = TRUE, show_recession = TRUE)
     render_all_outputs(output, c("chart_title", "summary_cards", "main_plot", "plot_container",
-                                 "size_box"))
+                                 "size_box", "trade_plot", "n_central", "n_composition"))
+    expect_equal(output$n_composition, "(3 de 3)")
     expect_equal(shown_vars(), CORE_VARS)
     expect_match(as.character(output$summary_cards$html), "Estabilidad de precios · Inflación")
     # Only the central objectives
     session$setInputs(show_sustainability = character(0), show_size = character(0),
+                      show_composition = character(0),
                       show_other = character(0))
     expect_equal(shown_vars(), c("gdp_growth", "unemployment", "inflation"))
     render_all_outputs(output, c("summary_cards", "main_plot"))
@@ -129,8 +132,9 @@ test_that("indicators are grouped into central and sustainability objectives, th
   expect_equal(unname(ch[[1]]), c("gdp_growth", "unemployment", "inflation"))
   expect_equal(unname(ch[[2]]), c("fiscal_balance", "public_debt", "trade_balance",
                                   "current_account", "fdi_inflows"))
-  expect_equal(unname(ch[[3]]), c("gdp_usd", "gdp_pc_usd", "gdp_pc_ppp", "gdp_pc_growth"))
-  expect_equal(unname(ch[[4]]), "employment")
+  expect_equal(unname(ch[[3]]), c("investment", "exports", "imports"))
+  expect_equal(unname(ch[[4]]), c("gdp_usd", "gdp_pc_usd", "gdp_pc_ppp", "gdp_pc_growth"))
+  expect_equal(unname(ch[[5]]), "employment")
   expect_equal(VARS$unemployment$objective, "Pleno empleo")
   expect_false("public_debt" %in% names(ALL_CODES))  # from the IMF, not the World Bank
   expect_equal(sort(unlist(ch, use.names = FALSE)), sort(CORE_VARS))

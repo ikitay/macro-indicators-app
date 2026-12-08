@@ -26,6 +26,18 @@ source("scripts/prepare_wdi_snapshot.R")
 
 The script downloads the official WDI CSV zip (~280 MB) from the World Bank, extracts the app's indicators for 1990–2023, fills gaps from the sources below, and writes `data/wdi_snapshot.csv`. Later runs reuse the extracted CSVs in `wdi_download_tmp/`; set `WDI_FORCE_DOWNLOAD=1` to download again.
 
+### Composition of GDP
+
+Three World Bank series show how output is used. They appear in the indicator
+menus under "Composición del PBI", not as objectives. Exports minus imports
+matches `trade_balance`.
+
+| Column | Source | Code |
+|---|---|---|
+| `investment` | World Bank, gross fixed capital formation (% of GDP) | `NE.GDI.FTOT.ZS` |
+| `exports` | World Bank, exports of goods and services (% of GDP) | `NE.EXP.GNFS.ZS` |
+| `imports` | World Bank, imports of goods and services (% of GDP) | `NE.IMP.GNFS.ZS` |
+
 ### Size and standard of living
 
 Four World Bank series give the levels behind the growth rates. They appear in
@@ -40,8 +52,8 @@ keeps it in US$.
 | `gdp_pc_ppp` | World Bank, GDP per capita, PPP (constant 2021 international $) | `NY.GDP.PCAP.PP.KD` |
 | `gdp_pc_growth` | World Bank, GDP per capita growth (annual %) | `NY.GDP.PCAP.KD.ZG` |
 
-They were added to the snapshot on 2026-12-08 from the World Bank API, without
-rebuilding it, so the other columns kept their values. The next full rebuild
+These and the composition series were added to the snapshot on 2026-12-08 from
+the World Bank API, without rebuilding it, so the other columns kept their values. The next full rebuild
 takes them from the bulk file like the rest.
 
 ### Extra series

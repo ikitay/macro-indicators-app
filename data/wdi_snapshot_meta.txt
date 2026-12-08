@@ -19,3 +19,6 @@ Series: gdp_usd (NY.GDP.MKTP.CD): 6956 country-years
 Series: gdp_pc_usd (NY.GDP.PCAP.CD): 6956 country-years
 Series: gdp_pc_ppp (NY.GDP.PCAP.PP.KD): 6563 country-years
 Series: gdp_pc_growth (NY.GDP.PCAP.KD.ZG): 6862 country-years
+Series: investment (NE.GDI.FTOT.ZS): 5358 country-years
+Series: exports (NE.EXP.GNFS.ZS): 5790 country-years
+Series: imports (NE.IMP.GNFS.ZS): 5790 country-years

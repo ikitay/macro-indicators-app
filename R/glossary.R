@@ -171,6 +171,19 @@ GLOSSARY_TERMS <- list(
   ),
 
   list(
+    term       = "Exportaciones e importaciones",
+    category   = "Sector externo",
+    definition = paste0(
+      "Indicadores de la app: ventas (exportaciones) y compras (importaciones) de bienes y ",
+      "servicios con el resto del mundo, en porcentaje del PBI. Su diferencia es el saldo ",
+      "comercial. Que tan altas sean muestra la apertura comercial: cuánto pesa el comercio ",
+      "exterior en la economía."
+    ),
+    example    = "Dos países pueden tener el mismo saldo comercial de +2% del PBI: uno exportando 12% e importando 10%, otro exportando 52% e importando 50%. El segundo está mucho más abierto al comercio.",
+    related    = "Saldo comercial, Balanza comercial, Sector externo"
+  ),
+
+  list(
     term       = "Balanza comercial",
     category   = "Sector externo",
     definition = paste0(
@@ -265,6 +278,20 @@ GLOSSARY_TERMS <- list(
     ),
     example    = "Si un corte de pelo cuesta el equivalente a 5 dólares en un país y a 30 en otro, convertir al tipo de cambio subestima lo que produce el primero; la PPA corrige esa diferencia.",
     related    = "PBI por habitante, PBI real, Nivel general de precios"
+  ),
+
+  list(
+    term       = "Inversión",
+    category   = "Producción",
+    definition = paste0(
+      "Indicador de la app: inversión bruta interna fija, en porcentaje del PBI. Es el gasto en ",
+      "construcciones, maquinaria y equipos que amplía la capacidad de producir de la economía. ",
+      "No es lo mismo que comprar acciones o plazos fijos, que en el lenguaje cotidiano también ",
+      "se llaman inversiones. Una inversión baja durante muchos años suele limitar el ",
+      "crecimiento futuro."
+    ),
+    example    = "Si una economía crece con una inversión del 14% del PBI y otra con una del 25%, la segunda está ampliando más su capacidad de producir en los años siguientes.",
+    related    = "Crecimiento económico, PBI (Producto Bruto Interno), Exportaciones e importaciones"
   ),
 
   list(
@@ -583,6 +610,7 @@ GLOSSARY_ORDER <- c(
   # Crecimiento económico
   "Crecimiento económico", "PBI (Producto Bruto Interno)", "PBI nominal", "PBI real",
   "Crecimiento del PBI", "Recesión", "PBI por habitante", "Paridad de poder adquisitivo (PPA)",
+  "Inversión",
   # Pleno empleo
   "Pleno empleo", "Empleo", "Desempleo", "Población económicamente activa",
   "Tasa de desempleo", "Tasa de empleo",
@@ -593,7 +621,7 @@ GLOSSARY_ORDER <- c(
   "Sostenibilidad fiscal", "Resultado fiscal", "Déficit fiscal", "Superávit fiscal",
   "Deuda pública",
   # Sostenibilidad externa
-  "Sostenibilidad externa", "Sector externo", "Balanza de pagos", "Balanza comercial",
+  "Sostenibilidad externa", "Sector externo", "Exportaciones e importaciones", "Balanza de pagos", "Balanza comercial",
   "Saldo comercial", "Déficit y superávit externo", "Cuenta corriente",
   "Inversión extranjera directa",
   # Más allá del apunte

@@ -2,6 +2,26 @@
 
 Notable changes to *Exploring Macroeconomics Through Data*.
 
+## 2026-12-08 (composition of GDP)
+
+### Added
+- **Investment, exports and imports** (% of GDP), under a new group
+  "Composición del PBI: ¿cómo se usa lo que se produce?" in every indicator
+  menu. Investment is gross fixed capital formation (`NE.GDI.FTOT.ZS`), the
+  usual measure in Argentina. Not objectives: Diagnóstico and Perfil del país
+  leave them out.
+- **Explorar un país**: a "Comercio exterior" card with exports and imports as
+  lines and the trade balance as the area between them, green for a surplus
+  and red for a deficit, split where the lines cross.
+- Glossary: "Inversión" and "Exportaciones e importaciones". The "Acerca de"
+  table lists the new series.
+- `tests/testthat/test-composition.R`.
+
+### Changed
+- **Explorar un país**: the indicator groups fold. The objectives start open;
+  composition, size and other indicators start folded. Each group shows how
+  many of its indicators are ticked, e.g. "(0 de 3)".
+
 ## 2026-12-08 (size and standard of living)
 
 ### Added

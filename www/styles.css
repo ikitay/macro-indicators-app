@@ -189,3 +189,15 @@ h4, h5, h6 { font-weight: 700; }
 /* ── Animation ─────────────────────────────────────────────────────────────── */
 @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
 .card { animation: fadeIn 0.25s ease; }
+
+/* Explorar un país: indicator groups that fold */
+.indicator-group { margin-bottom: 8px; }
+.indicator-group > summary {
+  cursor: pointer; font-weight: 600; font-size: 0.85rem; color: #1e3a5f;
+  line-height: 1.35; padding: 3px 0; list-style-position: outside; margin-left: 14px;
+}
+.indicator-group > summary .indicator-group-count {
+  color: #64748b; font-weight: 400; font-size: 0.78rem; margin-left: 4px; white-space: nowrap;
+}
+.indicator-group[open] > summary { margin-bottom: 4px; }
+.indicator-group .shiny-input-checkboxgroup { margin-bottom: 4px; }
